@@ -187,6 +187,7 @@ void RobotStateDisplay::changedEnableLinkHighlight()
       unsetHighlight(highlight.first);
     }
   }
+  update_state_ = true;
 }
 
 void RobotStateDisplay::changedEnableVisualVisible()
@@ -467,7 +468,21 @@ void RobotStateDisplay::update(float wall_dt, float ros_dt)
   {
     update_state_ = false;
     robot_state_->update();
-    robot_->update(robot_state_);
+    if (enable_link_highlight_->getBool())
+    {
+      // setHighlight() only finds URDF links, so attached bodies get their highlight colour here
+      QColor color = attached_body_color_property_->getColor();
+      std_msgs::msg::ColorRGBA color_msg;
+      color_msg.r = color.redF();
+      color_msg.g = color.greenF();
+      color_msg.b = color.blueF();
+      color_msg.a = robot_alpha_property_->getFloat();
+      robot_->update(robot_state_, color_msg, highlights_);
+    }
+    else
+    {
+      robot_->update(robot_state_);
+    }
   }
 }
 
